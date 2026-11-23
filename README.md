@@ -38,6 +38,37 @@ The Gaussian figure uses a common \(H_0\) axis. The [four histograms on a 50–8
 3. Replace the compressed Planck approximation with the full likelihood if a direct Planck comparison is required.
 4. Assess whether the intended physical model should require acceleration today throughout the prior, and examine how that choice changes the posteriors.
 
+## Early dark energy extension
+
+[`scripts/ede_analysis.py`](scripts/ede_analysis.py) compares matched ΛCDM and ΛCDM + axion-like early dark energy (EDE) models. The default probes are DES-Y3 BAO, DESI DR2 BAO, Pantheon+SH0ES, and Planck Lite, each fitted independently. The two models within each probe use the same shared parameters and priors, \(w=-1\), and identical radiation and neutrino settings. The default geometry is flat. The [CAMB adapter](scripts/camb_ede.py) uses the usual cosmological constant at \(f_\mathrm{EDE}=0\) and CAMB’s `EarlyQuintessence` for positive fractions.
+
+Use the Python interpreter in the CosmoSIS environment. Run these commands from the project directory.
+
+```sh
+python scripts/ede_analysis.py scan
+python scripts/ede_analysis.py scan --accuracy 1.5 --run-dir .run-data/ede/accuracy-check
+python scripts/ede_analysis.py fit --steps 20 --walkers 24 --workers 4 --run-dir .run-data/ede/pilot
+python scripts/ede_analysis.py summarize --run-dir .run-data/ede/pilot
+```
+
+The scan evaluates the likelihoods at fixed cosmological parameters and writes `scan.csv` and `scan.png`. Its likelihood differences are point evaluations. Use `--accuracy`, `--ell-accuracy`, and `--ell-sampling` to check the stability of the CMB spectra and log-likelihood near the posterior region before interpreting a fit. The pilot checks that both models sample end to end. Increase `--steps` with the same settings and run directory to resume to a higher total step count. Use separate run directories for independent ensembles or changes to the CAMB numerical settings.
+
+The default EDE fit samples \(0\le f_\mathrm{EDE}\le0.15\) at fixed \(n=3\), \(z_c=3500\), and \(\theta_i=2.8\). To sample the peak redshift and initial field angle, run the EDE fit with `--free-shape`. This uses uniform priors in \(\log_{10}z_c\) and \(\theta_i\), with adjustable bounds via `--zc-range` and `--theta-range`. Pass `--curved` to both `fit` and `summarize` for the matched curved models. At zero EDE, the redshift and field angle cannot be identified, so compare the separately fitted baseline with the EDE model and check sensitivity to the EDE priors.
+
+BAO and Pantheon use a fixed physical baryon density \(\Omega_bh^2=0.0224\) by default. Repeat each BAO pair with alternative `--ombh2` settings to see how the calibration changes the inferred shift. Pantheon's \(r_d\) is a model prediction derived from the sampled cosmology. Planck samples \(\Omega_b h^2\), \(A_s\), \(n_s\), and \(\tau\). The original four-probe runs used a fixed fractional baryon density for BAO, so the EDE study uses its own matched baseline.
+
+`summarize` writes posterior medians and 16th–84th percentiles, shifts between each matched pair, and a plot of \(H_0\) and \(r_d\). The fit-quality column uses the best likelihood among saved post-burn-in samples. It is a diagnostic and can improve with further sampling. Each fit also saves its convergence audit and input fingerprints. Use adequately mixed independent ensembles and the convergence criteria before interpreting \(H_0\) shifts.
+
+Use `--probe planck-compressed` for a three-observable pipeline check. For a full temperature and polarization comparison, `--probe planck-full` expects the official Planck 2018 `plc_3.0` data directory via `--planck-data`, the Standard Library’s compiled `planck_interface.so`, and matching Plik nuisance values and priors via `--planck-nuisance-values` and `--planck-nuisance-priors`. This option selects high-\(\ell\) TTTEEE, low-\(\ell\) Commander TT, and low-\(\ell\) SimAll EE. Validate the full likelihood setup and baseline fit before drawing a CMB constraint. See the [Planck likelihood documentation](https://cobaya.readthedocs.io/en/latest/likelihood_planck.html).
+
+### Four-model convergence study
+
+Run `python scripts/ede_study.py` in the CosmoSIS environment to fit each of the four probes to flat ΛCDM and CAMB’s effective-fluid EDE with \(n=2\), \(n=3\), and \(n\to\infty\). These exponents give late oscillatory equations of state \(w_{\rm osc}=1/3,1/2,1\), respectively. The three EDE fits sample the same peak fraction at \(z_c=3500\). The finite-exponent fits fix \(\theta_i=2.8\). The adapter converts the shared peak definition to CAMB’s fluid transition parameters. The study uses the same fluid approximation for all three variants after the unaveraged \(n=2\) scalar-field calculation showed CMB spectra that varied strongly with numerical settings. See [CAMB’s dark-energy model definitions](https://camb.readthedocs.io/en/latest/dark_energy.html).
+
+The driver extends each emcee chain until every sampled parameter and the derived \(r_d\) have at least 50 integrated autocorrelation times per walker and at least 1,000 effective samples across walkers after the 30% burn-in. The autocorrelation estimates must also change by at most 20% between consecutive checks. The driver resumes compatible saved chains and uses `--max-steps` to bound each fit’s total steps per walker. It also accepts `--jobs` and `--workers` to set concurrent fits and CosmoSIS workers per fit. Planck Lite uses a 25-point CAMB transfer redshift grid. At four validation points, increasing it to the pilot setting of 150 changed \(-2\log L\) by at most 0.16.
+
+The report contains four model-specific corner PNGs and a table of medians, central 68% intervals, and shifts from the same probe’s ΛCDM fit. Both the plots and table identify unconverged checkpoints as provisional. Use `python scripts/ede_study.py --report-only` for a report from the current audited chain prefixes or `python scripts/ede_study.py --watch` to refresh it as separate fit jobs finish. The report and audit logs are under `.run-data/ede/exponent-fluid-study`.
+
 ## Final thoughts
 
 The clearest finding so far is methodological: one DES-Y3 BAO distance does not isolate \(H_0\) when \(\Omega_m\), \(\Omega_k\), and \(w\) are free, while several DESI BAO redshifts localize it more strongly under the chosen sound-horizon model. Pantheon+SH0ES and the compressed Planck pipeline appear to favor different regions of \(H_0\), but the present chains are not converged and the Planck likelihood is approximate. The project therefore illustrates how the ruler calibration, dataset coverage, and model freedom affect \(H_0\) inference; it does not yet establish a resolution of the Hubble tension.
