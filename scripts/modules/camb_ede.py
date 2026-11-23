@@ -7,7 +7,7 @@ from pathlib import Path
 from cosmosis.datablock import names, option_section
 
 
-_path = Path(__file__).resolve().parents[2] / "boltzmann/camb/camb_interface.py"
+_path = Path(__file__).resolve().parents[3] / "boltzmann/camb/camb_interface.py"
 _spec = spec_from_file_location("_camb_interface_for_ede", _path)
 _interface = module_from_spec(_spec)
 _spec.loader.exec_module(_interface)

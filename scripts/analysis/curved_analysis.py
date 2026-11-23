@@ -12,10 +12,15 @@ from pathlib import Path
 
 import numpy as np
 
+import sys
+
+# Make the sibling pipeline modules available to direct script invocations.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import hubble_analysis as base
 
 
-HERE = Path(__file__).resolve().parent.parent
+HERE = Path(__file__).resolve().parents[2]
 CONFIGS = HERE / "configs"
 SCRIPTS = HERE / "scripts"
 OUT = HERE / ".run-data" / "curved"
@@ -55,7 +60,7 @@ def make_run_files(label: str, omega_k: float, temp: Path):
     if label == "Pantheon+SH0ES":
         cfg["pipeline"]["modules"] = "consistency curved_astropy_background pantheon_plus"
         cfg["curved_astropy_background"] = {
-            "file": str(SCRIPTS / "curved_astropy_background.py"),
+            "file": str(SCRIPTS / "modules" / "curved_astropy_background.py"),
             "zmax": "3.0", "nz": "500", "tcmb": "2.7255", "neff": "3.046",
         }
     cfg_path = temp / f"{base.slug(label)}_ok_{omega_k:+.2f}.ini"
@@ -65,7 +70,7 @@ def make_run_files(label: str, omega_k: float, temp: Path):
 
 def validation_grid():
     """Check closure, positive H(z)^2, and acceleration across prior corners."""
-    from curved_astropy_background import build_cosmology
+    from modules.curved_astropy_background import build_cosmology
 
     rows = []
     z = np.linspace(0.0, 3.0, 301)
@@ -86,6 +91,7 @@ def validation_grid():
 
 
 def posterior_samples(header, chain):
+    """Extract finite H0 and w samples after burn-in for summaries and plots."""
     burn = int(0.3 * chain.shape[0])
     h0 = chain[burn:, :, header.index("cosmological_parameters--h0")].reshape(-1) * 100.0
     w = chain[burn:, :, header.index("cosmological_parameters--w")].reshape(-1)
@@ -96,6 +102,7 @@ def posterior_samples(header, chain):
 
 
 def summarize(samples):
+    """Keep the H0 statistics used to label the fixed-curvature figures."""
     summary = base.density_summary(samples, plot_points=500)
     return {
         "gaussian_peak_H0": summary["mean_and_gaussian_peak"],
@@ -152,7 +159,6 @@ def write_report(results, convergence):
               "values are in `physics_validation.json`.", "",
               "## Figures and data", "",
               "- `native_postprocess/corner/h0_w_corner.png`: H0–w corner comparison for both datasets; color distinguishes the three fixed Ωk runs. The contours use samples thinned by ten after burn-in.",
-              "- `native_postprocess/`: CosmoSIS-native H0 and w posterior PNG curves, with separate comparisons for each Ωk.",
               "- `curved_summary.json` and `curved_summary.csv`: machine-readable posterior summaries.",
               "- The six CosmoSIS text chains and convergence JSON files are retained alongside the figures.", "",
               "The DES-Y3 BAO sampled H0 posterior rises toward its upper prior bound, "

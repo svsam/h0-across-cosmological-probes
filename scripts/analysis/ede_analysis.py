@@ -70,7 +70,7 @@ def configure(probe, model, args, directory):
         cfg.remove_section("curved_astropy_background")
         cfg["camb"] = {"mode": "thermal", "do_reionization": "F",
                        "zmax_background": "3.0", "nz_background": "501", "use_ppf_w": "T"}
-    cfg["camb"]["file"] = str(base.HERE / "scripts/camb_ede.py")
+    cfg["camb"]["file"] = str(base.HERE / "scripts/modules/camb_ede.py")
     cfg["camb"]["AccuracyBoost"] = str(args.accuracy)
     if model != "baseline":
         if args.fluid and args.exponent != "inf":
@@ -241,7 +241,7 @@ def fit_chain(args, probe, model, directory):
         stamp.write_text(json.dumps(current, indent=2) + "\n")
 
     if existing_steps < args.steps:
-        command = [sys.executable, str(base.HERE / "scripts/run_cosmosis_fork.py"), str(ini)]
+        command = [sys.executable, str(base.HERE / "scripts/runtime/run_cosmosis_fork.py"), str(ini)]
         if args.workers > 1:
             command += ["--smp", str(args.workers)]
         command += ["-p", f"emcee.samples={args.steps}", f"emcee.nsteps={gcd(args.steps - existing_steps, 20)}"]

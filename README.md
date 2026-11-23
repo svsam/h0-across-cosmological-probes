@@ -14,7 +14,7 @@ Each dataset has its own CosmoSIS pipeline. All four continuously sample \(H_0\)
 
 DES-Y3 contributes a transverse BAO distance at effective redshift 0.835. DESI DR2 contributes BAO distances across seven redshift bins. Both use CAMB's calculated sound horizon under stated early-Universe inputs, including fixed \(\Omega_b=0.048\); neither includes a BBN observational likelihood. Pantheon+SH0ES also samples the supernova magnitude nuisance parameter. The Planck comparison samples \(\Omega_b\) and uses a deliberately simplified likelihood for the acoustic scale and physical matter densities. It is **not** the full Planck power-spectrum analysis.
 
-The saved chains were marginalized over the other sampled parameters to obtain an \(H_0\) distribution for each dataset. A Gaussian was then fitted descriptively with its center at the chain mean and its width at one sample standard deviation. Histograms show the actual sampled shapes, including departures from a Gaussian. A vertical line marks each Gaussian center.
+The saved chains were marginalized over the other sampled parameters to obtain an \(H_0\) distribution for each dataset. A Gaussian was then fitted descriptively with its center at the chain mean and its width at one sample standard deviation. The corner plots show the sampled one-dimensional distributions on the diagonal and joint parameter contours below it.
 
 ## What the current runs show
 
@@ -27,9 +27,37 @@ The saved chains were marginalized over the other sampled parameters to obtain a
 
 **These numbers are provisional diagnostics, not reported measurements.** None of the four chains passed the agreed autocorrelation convergence rule within the maximum of three checks per dataset. Their centers and widths could change with better exploration of parameter space, so this study does not yet quantify a statistically reliable \(H_0\) discrepancy.
 
-![Separate Gaussian summaries of H0 from the four pipelines](output/continuous/figures/continuous_h0.png)
+## Corner plots for every continuous pipeline
 
-The Gaussian figure uses a common \(H_0\) axis. The [four histograms on a 50–80 km s⁻¹ Mpc⁻¹ axis](output/continuous/figures/continuous_h0_histograms_50_80.png) show the sampled distributions on a shared scale; only 55% of DES-Y3's broad chain falls in that window. The [full-range histograms](output/continuous/figures/continuous_h0_histograms.png), [parameter histograms](output/continuous/figures/continuous_parameter_histograms.png), and [joint-parameter plot](output/continuous/figures/continuous_corner.png) show the wider distributions and relationships among \(H_0\), \(\Omega_m\), \(\Omega_k\), and \(w\). Earlier fixed-curvature results are preserved as [PNG figures](output/curved/native_postprocess/corner/h0_w_corner.png).
+Black dashed lines mark the same reference cosmology on each diagonal and both axes of every joint panel. These are comparison benchmarks, not acceptance thresholds or additional likelihood constraints. The [Planck 2018 base-ΛCDM results](https://www.aanda.org/articles/aa/full_html/2020/09/aa33910-18/aa33910-18.html) motivate H₀ = 67.4 km s⁻¹ Mpc⁻¹ and Ωₘ = 0.315; Ωₖ = 0 and w = −1 specify flat ΛCDM. The Planck baryon reference Ω_b = 0.0493 matches the configured fiducial (rounded from Ω_b h² ≈ 0.0224 and h = 0.674). Pantheon's M = −19.35 is its configured nuisance-parameter fiducial, not a known universal constant. No uncertainty bands are implied by these single reference lines.
+
+### All four independent pipelines
+
+The overlay compares their four shared parameters; colours distinguish probes.
+
+![Continuous corner overlay for all four pipelines](output/continuous/figures/continuous_corner.png)
+
+### Earlier fixed-curvature pipelines
+
+Colours represent fixed Ωₖ choices. The w = −1 reference lies outside these historical runs' phantom-w prior [−1.5, −1.3]; the displayed axis is extended to show it.
+
+![Earlier fixed-curvature H0–w corner comparison](output/curved/native_postprocess/corner/h0_w_corner.png)
+
+### Reproduce the figures
+
+With NumPy, Matplotlib and GetDist installed, regenerate all five continuous corner figures from the saved chains:
+
+```sh
+python scripts/plotting/getdist_corner.py
+```
+
+To regenerate the earlier fixed-curvature comparison in a CosmoSIS environment:
+
+```sh
+sh scripts/plotting/create_native_figures.sh
+```
+
+Both commands reuse the saved chains, discard 30% burn-in and thin by ten. They do not rerun sampling or change the convergence status.
 
 ## What needs improvement
 
@@ -40,15 +68,15 @@ The Gaussian figure uses a common \(H_0\) axis. The [four histograms on a 50–8
 
 ## Early dark energy extension
 
-[`scripts/ede_analysis.py`](scripts/ede_analysis.py) compares matched ΛCDM and ΛCDM + axion-like early dark energy (EDE) models. The default probes are DES-Y3 BAO, DESI DR2 BAO, Pantheon+SH0ES, and Planck Lite, each fitted independently. The two models within each probe use the same shared parameters and priors, \(w=-1\), and identical radiation and neutrino settings. The default geometry is flat. The [CAMB adapter](scripts/camb_ede.py) uses the usual cosmological constant at \(f_\mathrm{EDE}=0\) and CAMB’s `EarlyQuintessence` for positive fractions.
+[`scripts/analysis/ede_analysis.py`](scripts/analysis/ede_analysis.py) compares matched ΛCDM and ΛCDM + axion-like early dark energy (EDE) models. The default probes are DES-Y3 BAO, DESI DR2 BAO, Pantheon+SH0ES, and Planck Lite, each fitted independently. The two models within each probe use the same shared parameters and priors, \(w=-1\), and identical radiation and neutrino settings. The default geometry is flat. The [CAMB adapter](scripts/modules/camb_ede.py) uses the usual cosmological constant at \(f_\mathrm{EDE}=0\) and CAMB’s `EarlyQuintessence` for positive fractions.
 
 Use the Python interpreter in the CosmoSIS environment. Run these commands from the project directory.
 
 ```sh
-python scripts/ede_analysis.py scan
-python scripts/ede_analysis.py scan --accuracy 1.5 --run-dir .run-data/ede/accuracy-check
-python scripts/ede_analysis.py fit --steps 20 --walkers 24 --workers 4 --run-dir .run-data/ede/pilot
-python scripts/ede_analysis.py summarize --run-dir .run-data/ede/pilot
+python scripts/analysis/ede_analysis.py scan
+python scripts/analysis/ede_analysis.py scan --accuracy 1.5 --run-dir .run-data/ede/accuracy-check
+python scripts/analysis/ede_analysis.py fit --steps 20 --walkers 24 --workers 4 --run-dir .run-data/ede/pilot
+python scripts/analysis/ede_analysis.py summarize --run-dir .run-data/ede/pilot
 ```
 
 The scan evaluates the likelihoods at fixed cosmological parameters and writes `scan.csv` and `scan.png`. Its likelihood differences are point evaluations. Use `--accuracy`, `--ell-accuracy`, and `--ell-sampling` to check the stability of the CMB spectra and log-likelihood near the posterior region before interpreting a fit. The pilot checks that both models sample end to end. Increase `--steps` with the same settings and run directory to resume to a higher total step count. Use separate run directories for independent ensembles or changes to the CAMB numerical settings.
@@ -63,12 +91,37 @@ Use `--probe planck-compressed` for a three-observable pipeline check. For a ful
 
 ### Four-model convergence study
 
-Run `python scripts/ede_study.py` in the CosmoSIS environment to fit each of the four probes to flat ΛCDM and CAMB’s effective-fluid EDE with \(n=2\), \(n=3\), and \(n\to\infty\). These exponents give late oscillatory equations of state \(w_{\rm osc}=1/3,1/2,1\), respectively. The three EDE fits sample the same peak fraction at \(z_c=3500\). The finite-exponent fits fix \(\theta_i=2.8\). The adapter converts the shared peak definition to CAMB’s fluid transition parameters. The study uses the same fluid approximation for all three variants after the unaveraged \(n=2\) scalar-field calculation showed CMB spectra that varied strongly with numerical settings. See [CAMB’s dark-energy model definitions](https://camb.readthedocs.io/en/latest/dark_energy.html).
+Run `python scripts/analysis/ede_study.py` in the CosmoSIS environment to fit each of the four probes to flat ΛCDM and CAMB’s effective-fluid EDE with \(n=2\), \(n=3\), and \(n\to\infty\). These exponents give late oscillatory equations of state \(w_{\rm osc}=1/3,1/2,1\), respectively. The three EDE fits sample the same peak fraction at \(z_c=3500\). The finite-exponent fits fix \(\theta_i=2.8\). The adapter converts the shared peak definition to CAMB’s fluid transition parameters. The study uses the same fluid approximation for all three variants after the unaveraged \(n=2\) scalar-field calculation showed CMB spectra that varied strongly with numerical settings. See [CAMB’s dark-energy model definitions](https://camb.readthedocs.io/en/latest/dark_energy.html).
 
 The driver extends each emcee chain until every sampled parameter and the derived \(r_d\) have at least 50 integrated autocorrelation times per walker and at least 1,000 effective samples across walkers after the 30% burn-in. The autocorrelation estimates must also change by at most 20% between consecutive checks. The driver resumes compatible saved chains and uses `--max-steps` to bound each fit’s total steps per walker. It also accepts `--jobs` and `--workers` to set concurrent fits and CosmoSIS workers per fit. Planck Lite uses a 25-point CAMB transfer redshift grid. At four validation points, increasing it to the pilot setting of 150 changed \(-2\log L\) by at most 0.16.
 
-The report contains four model-specific corner PNGs and a table of medians, central 68% intervals, and shifts from the same probe’s ΛCDM fit. Both the plots and table identify unconverged checkpoints as provisional. Use `python scripts/ede_study.py --report-only` for a report from the current audited chain prefixes or `python scripts/ede_study.py --watch` to refresh it as separate fit jobs finish. The report and audit logs are under `.run-data/ede/exponent-fluid-study`.
+The report contains four model-specific corner PNGs and a table of medians, central 68% intervals, and shifts from the same probe’s ΛCDM fit. Both the plots and table identify unconverged checkpoints as provisional. Use `python scripts/analysis/ede_study.py --report-only` for a report from the current audited chain prefixes or `python scripts/analysis/ede_study.py --watch` to refresh it as separate fit jobs finish. The report and audit logs are under `.run-data/ede/exponent-fluid-study`.
 
 ## Final thoughts
 
 The clearest finding so far is methodological: one DES-Y3 BAO distance does not isolate \(H_0\) when \(\Omega_m\), \(\Omega_k\), and \(w\) are free, while several DESI BAO redshifts localize it more strongly under the chosen sound-horizon model. Pantheon+SH0ES and the compressed Planck pipeline appear to favor different regions of \(H_0\), but the present chains are not converged and the Planck likelihood is approximate. The project therefore illustrates how the ruler calibration, dataset coverage, and model freedom affect \(H_0\) inference; it does not yet establish a resolution of the Hubble tension.
+
+## Repository layout
+
+| Folder | Purpose |
+|---|---|
+| `scripts/plotting/` | Generate figures and customize CosmoSIS plot presentation. |
+| `scripts/analysis/` | Run fits, validate cosmology, audit convergence, and summarize chains. |
+| `scripts/modules/` | CosmoSIS likelihood and cosmological background modules loaded by pipeline configurations. |
+| `scripts/runtime/` | Local CosmoSIS multiprocessing launcher. |
+| `configs/` | Pipeline configurations and parameter values/priors. |
+| `.run-data/` | Saved chains and analysis diagnostics. |
+| `output/` | Generated figures. |
+
+### Which files make the plots?
+
+| File in `scripts/plotting/` | Role |
+|---|---|
+| `getdist_corner.py` | Creates the continuous corner overlay and individual corner plots for all four probes; reference values are defined here. |
+| `create_continuous_figures.sh` | Shell entry point for the GetDist corner generator. |
+| `corner_postprocess.py` | CosmoSIS extension drawing the earlier fixed-curvature H₀–w comparison. |
+| `create_native_figures.sh` | Runs that fixed-curvature extension on the six saved chains. |
+| `continuous_postprocess.py` | Alternative CosmoSIS extension for the continuous corner comparison, H₀ summaries, and parameter histograms. |
+| `native_plot_tweaks.py` | Styling hook for native CosmoSIS posterior plots: labels, H₀ units, and Gaussian summaries. |
+
+The analysis scripts are `hubble_analysis.py` (baseline fits and shared chain utilities), `curved_analysis.py` (fixed-curvature runs), `continuous_analysis.py` (continuous curved-wCDM runs), and `expanded_analysis.py` (DESI and compressed Planck chain audits). The modules are `des_y3_bao_supported.py` (DES-Y3 likelihood), `planck_compressed.py` (approximate Planck likelihood), and `curved_astropy_background.py` (background distances and density closure). `runtime/run_cosmosis_fork.py` launches CosmoSIS with the local multiprocessing adjustments.

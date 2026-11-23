@@ -165,7 +165,10 @@ def checked_draws(directory, record):
 
 
 def reports(args, jobs):
-    from ede_study_plot import plot_corners
+    scripts_root = str(Path(__file__).resolve().parents[1])
+    if scripts_root not in sys.path:
+        sys.path.insert(0, scripts_root)
+    from plotting.ede_study_plot import plot_corners
 
     records, draws = {}, {}
     rows = []

@@ -21,7 +21,11 @@ W_RANGE = (-1.5, -1.3)
 
 
 def credible_levels(density, h0, w, h0_grid, w_grid):
-    """Use sample counts to select the 68% and 95% KDE contour levels."""
+    """Return outer/inner KDE thresholds enclosing 95%/68% of the samples.
+
+    Histogram counts on the KDE grid supply the enclosed probability; the
+    density only determines which cells are visited first.
+    """
     h0_step = h0_grid[1] - h0_grid[0]
     w_step = w_grid[1] - w_grid[0]
     h0_edges = np.r_[h0_grid - h0_step / 2, h0_grid[-1] + h0_step / 2]
@@ -39,6 +43,7 @@ class CurvedCorner(PostProcessorElement):
     """One CosmoSIS plot product, filled by six independent chain inputs."""
 
     def run(self):
+        """Add one chain's marginals and joint contours to its dataset panel."""
         index = self.source.index
         if index >= 6:
             raise ValueError("Expected three fixed-curvature chains per dataset")
@@ -79,6 +84,7 @@ class CurvedCorner(PostProcessorElement):
 
     @staticmethod
     def _new_figure():
+        """Create paired H0-w corner panels and cache their axes for later chains."""
         fig = plt.figure(figsize=(14.2, 6.7), facecolor="white")
         layout = fig.add_gridspec(2, 5, left=0.065, right=0.965, bottom=0.13,
                                  top=0.78, hspace=0.04, wspace=0.07,
@@ -106,8 +112,14 @@ class CurvedCorner(PostProcessorElement):
                 axis.set_yticks([0, 0.5, 1.0])
             for axis in (top, joint):
                 axis.set_xlim(*H0_RANGE)
-            joint.set_ylim(*W_RANGE)
-            w_diagonal.set_xlim(*W_RANGE)
+            # The Lambda-CDM reference is outside these historical phantom-w
+            # priors; show it explicitly without changing the saved samples.
+            joint.set_ylim(W_RANGE[0], -0.98)
+            w_diagonal.set_xlim(W_RANGE[0], -0.98)
+            top.axvline(67.4, color="#222", ls="--", lw=1.1, zorder=10)
+            joint.axvline(67.4, color="#222", ls="--", lw=1.1, zorder=10)
+            joint.axhline(-1.0, color="#222", ls="--", lw=1.1, zorder=10)
+            w_diagonal.axvline(-1.0, color="#222", ls="--", lw=1.1, zorder=10)
             for axis in (top, joint, w_diagonal):
                 axis.tick_params(direction="in", top=True, right=True, labelsize=9)
                 axis.grid(alpha=0.10)
@@ -125,4 +137,7 @@ class CurvedCorner(PostProcessorElement):
         fig.text(0.065, 0.055,
                  "Diagonal: marginalized posterior  ·  Inner/outer shaded contours: 68%/95% credible regions  ·  BAO $H_0$ prior ≤ 95",
                  ha="left", va="bottom", fontsize=9, color="#444444")
+        fig.text(0.065, 0.02,
+                 "Dashed references: H₀ = 67.4 km/s/Mpc; w = −1 (outside the sampled phantom-w prior).",
+                 ha="left", va="bottom", fontsize=9, color="#222222")
         return fig

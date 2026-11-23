@@ -7,7 +7,7 @@ from matplotlib.ticker import MaxNLocator
 import numpy as np
 from scipy.stats import gaussian_kde
 
-from continuous_postprocess import COLORS, contour_levels
+from .continuous_postprocess import COLORS, contour_levels
 from ede_analysis import LABELS
 from ede_study import MODELS, PARAMETERS
 
